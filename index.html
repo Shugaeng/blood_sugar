@@ -4,8 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>헬스로그 — 혈당·혈압·체중 관리</title>
-  <link rel="icon" type="image/png" href="./icon.png" />
-  <link rel="apple-touch-icon" href="./icon.png" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -69,7 +67,10 @@
           <i data-lucide="activity" class="w-5 h-5"></i>
         </div>
         <div class="truncate">
-          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight">헬스로그</h1>
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight">헬스로그</h1>
+            <span id="app-version-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[10px] font-semibold text-slate-500 leading-none">v1.5</span>
+          </div>
           <p class="text-[11px] sm:text-xs text-slate-500 truncate">혈당 · 혈압 · 체중 통합 관리</p>
         </div>
       </div>
@@ -507,6 +508,7 @@
     (function () {
       'use strict';
 
+      const APP_VERSION = 'v1.5';
       const STORAGE_KEY_RECORDS = 'healthlog_records_v1';
       const STORAGE_KEY_SETTINGS = 'healthlog_settings_v1';
       const STORAGE_KEY_SAMPLE = 'healthlog_is_sample_v1';
@@ -2043,6 +2045,8 @@
       });
 
       // Initialize
+      const versionBadgeEl = document.getElementById('app-version-badge');
+      if (versionBadgeEl) versionBadgeEl.textContent = APP_VERSION;
       loadState();
       setDefaultDateTime();
       renderAll();
