@@ -1,0 +1,1887 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>헬스로그 — 혈당·혈압·체중 관리</title>
+  <meta name="theme-color" content="#0d9488" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="헬스로그" />
+  <link rel="manifest" href="./manifest.json" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tab-btn {
+      transition: all 0.18s ease;
+    }
+    .tab-btn.active,
+    .tab-btn.active:hover {
+      background-color: #0f172a;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.15);
+    }
+    input[type="date"],
+    input[type="time"] {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      min-height: 2.375rem;
+      box-sizing: border-box;
+      -webkit-appearance: none;
+      appearance: none;
+      background-color: #ffffff;
+    }
+    input[type="date"]::-webkit-date-and-time-value,
+    input[type="time"]::-webkit-date-and-time-value {
+      text-align: left;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 1rem;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .fade-in {
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Hide scrollbar on horizontal nav on mobile */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="activity" class="w-5 h-5"></i>
+        </div>
+        <div class="truncate">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight">헬스로그</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 truncate">혈당 · 혈압 · 체중 통합 관리</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">CSV 내보내기</span>
+        </button>
+        <button id="btn-quick-add" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-teal-600 rounded-lg hover:bg-teal-700 transition shadow-sm">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>기록 추가</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 pb-2.5">
+      <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" aria-label="메인 메뉴">
+        <button type="button" data-tab="dashboard" class="tab-btn active shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>대시보드
+        </button>
+        <button type="button" data-tab="add" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100">
+          <i data-lucide="pen-line" class="w-4 h-4"></i>기록 입력
+        </button>
+        <button type="button" data-tab="history" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100">
+          <i data-lucide="list" class="w-4 h-4"></i>전체 기록
+        </button>
+        <button type="button" data-tab="settings" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>목표·설정
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Sample Data Banner -->
+  <div id="sample-banner" class="hidden max-w-6xl w-full mx-auto px-4 sm:px-6 mt-4">
+    <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl px-4 py-2.5 text-xs sm:text-sm">
+      <div class="flex items-center gap-2">
+        <i data-lucide="sparkles" class="w-4 h-4 text-amber-600 shrink-0"></i>
+        <span>기능 체험을 위해 최근 <strong>10일간의 예시 데이터</strong>가 표시되고 있습니다. 직접 기록을 추가하거나 비우고 시작할 수 있습니다.</span>
+      </div>
+      <button id="btn-clear-sample" type="button" class="px-2.5 py-1 bg-white border border-amber-300 text-amber-800 rounded-lg text-xs font-semibold hover:bg-amber-100 transition shrink-0">
+        예시 데이터 비우기
+      </button>
+    </div>
+  </div>
+
+  <!-- Weekly Backup Reminder Banner -->
+  <div id="backup-banner" class="hidden max-w-6xl w-full mx-auto px-4 sm:px-6 mt-4">
+    <div class="bg-blue-50 border-2 border-blue-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
+          <i data-lucide="shield-check" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <p class="text-sm sm:text-base font-bold text-blue-950">소중한 건강 기록을 백업해 두세요</p>
+          <p id="backup-banner-desc" class="text-xs sm:text-sm text-blue-800 mt-0.5">마지막 백업 이후 7일이 지났습니다. 버튼 한 번으로 저장하거나 가족에게 보낼 수 있습니다.</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button id="btn-banner-share" type="button" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-bold text-white bg-blue-600 rounded-xl hover:bg-blue-700 transition shadow-sm">
+          <i data-lucide="send" class="w-4 h-4"></i>가족에게 보내기
+        </button>
+        <button id="btn-banner-backup" type="button" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-bold text-blue-800 bg-white border border-blue-300 rounded-xl hover:bg-blue-100 transition">
+          <i data-lucide="download" class="w-4 h-4"></i>파일 저장
+        </button>
+        <button id="btn-banner-snooze" type="button" class="px-3 py-2 text-xs font-medium text-blue-700 hover:underline">
+          내일 다시 알림
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6">
+    <!-- TAB 1: DASHBOARD -->
+    <section id="view-dashboard" class="space-y-5 fade-in">
+      <!-- Period Filter Row -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">건강 요약</h2>
+          <p class="text-xs text-slate-500">대한당뇨병학회 · 대한고혈압학회(2026) · 대한비만학회 기준 참고</p>
+        </div>
+        <div class="inline-flex bg-white border border-slate-200 rounded-lg p-1 gap-1" role="group" aria-label="조회 기간">
+          <button type="button" data-range="7" class="range-btn px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 hover:bg-slate-100">7일</button>
+          <button type="button" data-range="14" class="range-btn px-2.5 py-1 text-xs font-medium rounded-md bg-slate-900 text-white">14일</button>
+          <button type="button" data-range="30" class="range-btn px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 hover:bg-slate-100">30일</button>
+          <button type="button" data-range="all" class="range-btn px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 hover:bg-slate-100">전체</button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="kpi-grid"></div>
+
+      <!-- Daily Coaching Card (Recommended Diet & Exercise) -->
+      <div id="daily-coaching-card" class="card p-4 sm:p-5"></div>
+
+      <!-- Charts Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+              <h3 class="text-sm font-bold text-slate-900">혈당 추이 (mg/dL)</h3>
+            </div>
+            <span class="text-[11px] text-slate-500">공복 / 식후 2시간 / 기타</span>
+          </div>
+          <div class="relative h-64">
+            <canvas id="chart-glucose"></canvas>
+          </div>
+        </div>
+
+        <div class="card p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+              <h3 class="text-sm font-bold text-slate-900">혈압 추이 (mmHg)</h3>
+            </div>
+            <span class="text-[11px] text-slate-500">수축기 / 이완기 · 기준 140/90</span>
+          </div>
+          <div class="relative h-64">
+            <canvas id="chart-bp"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="card p-4 sm:p-5 lg:col-span-2">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-teal-600"></span>
+              <h3 class="text-sm font-bold text-slate-900">체중 변화 (kg)</h3>
+            </div>
+            <span id="weight-goal-label" class="text-[11px] text-teal-700 font-medium"></span>
+          </div>
+          <div class="relative h-64">
+            <canvas id="chart-weight"></canvas>
+          </div>
+        </div>
+
+        <div class="card p-4 sm:p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-900">최근 기록</h3>
+            <button type="button" id="btn-see-all" class="text-xs font-medium text-teal-700 hover:underline">전체 보기</button>
+          </div>
+          <div id="recent-list" class="space-y-2.5 flex-1"></div>
+        </div>
+      </div>
+
+      <!-- Guideline Quick Reference -->
+      <div class="card p-4 sm:p-5 bg-slate-50/70">
+        <div class="flex items-center gap-2 mb-3">
+          <i data-lucide="info" class="w-4 h-4 text-slate-500"></i>
+          <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wide">판정 기준 요약 (국내 학회 지침 참고)</h3>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-600">
+          <div>
+            <p class="font-semibold text-slate-800 mb-1">혈당 (대한당뇨병학회)</p>
+            <p>공복: 정상 70~99 · 전단계 100~125 · 당뇨 ≥126</p>
+            <p>식후 2시간: 정상 70~139 · 전단계 140~199 · 당뇨 ≥200</p>
+          </div>
+          <div>
+            <p class="font-semibold text-slate-800 mb-1">혈압 (대한고혈압학회 2026)</p>
+            <p>정상 &lt;120/80 · 주의 120~129/&lt;80 · 전단계 130~139/80~89</p>
+            <p>1기 ≥140/90 · 2기 ≥160/100 (가정혈압 기준 ≥135/85)</p>
+          </div>
+          <div>
+            <p class="font-semibold text-slate-800 mb-1">BMI (대한비만학회)</p>
+            <p>저체중 &lt;18.5 · 정상 18.5~22.9 · 비만 전단계 23~24.9</p>
+            <p>1단계 25~29.9 · 2단계 30~34.9 · 3단계 ≥35</p>
+          </div>
+        </div>
+        <p class="mt-3 pt-2.5 border-t border-slate-200 text-[11px] text-slate-500">
+          ※ 본 앱의 판정은 개인 기록 관리용 참고 자료이며 의학적 진단을 대신하지 않습니다. 혈압 180/120 mmHg 이상 또는 심한 증상 동반 시 즉시 의료기관을 방문하세요.
+        </p>
+      </div>
+    </section>
+
+    <!-- TAB 2: ADD RECORD -->
+    <section id="view-add" class="hidden max-w-2xl mx-auto fade-in">
+      <div class="card p-5 sm:p-6">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">새 기록 추가</h2>
+            <p class="text-xs text-slate-500">측정 항목을 선택하고 수치를 입력하세요.</p>
+          </div>
+          <span id="live-status-badge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">판정 대기</span>
+        </div>
+
+        <!-- Type Selector -->
+        <div class="grid grid-cols-3 gap-2 mb-5">
+          <button type="button" data-type="glucose" class="type-select-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border-2 border-amber-500 bg-amber-50 text-amber-800 text-sm font-semibold transition">
+            <i data-lucide="droplet" class="w-4 h-4"></i>혈당
+          </button>
+          <button type="button" data-type="bp" class="type-select-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-white text-slate-600 text-sm font-semibold hover:bg-slate-50 transition">
+            <i data-lucide="heart-pulse" class="w-4 h-4"></i>혈압
+          </button>
+          <button type="button" data-type="weight" class="type-select-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-white text-slate-600 text-sm font-semibold hover:bg-slate-50 transition">
+            <i data-lucide="scale" class="w-4 h-4"></i>체중
+          </button>
+        </div>
+
+        <form id="record-form" class="space-y-4">
+          <!-- Date & Time -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
+            <div class="min-w-0">
+              <label for="input-date" class="block text-xs font-semibold text-slate-700 mb-1">측정 날짜</label>
+              <input id="input-date" type="date" required class="block w-full max-w-full min-w-0 bg-white px-3 py-2 text-sm text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+            <div class="min-w-0">
+              <label for="input-time" class="block text-xs font-semibold text-slate-700 mb-1">측정 시간</label>
+              <input id="input-time" type="time" required class="block w-full max-w-full min-w-0 bg-white px-3 py-2 text-sm text-slate-900 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+          </div>
+
+          <!-- Glucose Fields -->
+          <div id="fields-glucose" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="input-glucose-val" class="block text-xs font-semibold text-slate-700 mb-1">혈당 수치 (mg/dL)</label>
+                <input id="input-glucose-val" type="number" min="20" max="600" step="1" placeholder="예: 96" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              </div>
+              <div>
+                <label for="input-glucose-ctx" class="block text-xs font-semibold text-slate-700 mb-1">측정 시점</label>
+                <select id="input-glucose-ctx" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                  <option value="fasting">공복 (8시간 이상 금식)</option>
+                  <option value="post2h">식후 2시간</option>
+                  <option value="other">기타 / 취침 전</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- BP Fields -->
+          <div id="fields-bp" class="hidden space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label for="input-bp-sys" class="block text-xs font-semibold text-slate-700 mb-1">수축기(위) mmHg</label>
+                <input id="input-bp-sys" type="number" min="60" max="260" step="1" placeholder="예: 118" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500" />
+              </div>
+              <div>
+                <label for="input-bp-dia" class="block text-xs font-semibold text-slate-700 mb-1">이완기(아래) mmHg</label>
+                <input id="input-bp-dia" type="number" min="30" max="160" step="1" placeholder="예: 76" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500" />
+              </div>
+              <div>
+                <label for="input-bp-pulse" class="block text-xs font-semibold text-slate-700 mb-1">맥박 (bpm, 선택)</label>
+                <input id="input-bp-pulse" type="number" min="30" max="200" step="1" placeholder="예: 68" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Weight Fields -->
+          <div id="fields-weight" class="hidden space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="input-weight-val" class="block text-xs font-semibold text-slate-700 mb-1">체중 (kg)</label>
+                <input id="input-weight-val" type="number" min="20" max="250" step="0.1" placeholder="예: 68.5" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              </div>
+              <div>
+                <label for="input-waist-val" class="block text-xs font-semibold text-slate-700 mb-1">허리둘레 (cm, 선택)</label>
+                <input id="input-waist-val" type="number" min="40" max="180" step="0.5" placeholder="예: 82.0" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              </div>
+            </div>
+            <p id="weight-bmi-preview" class="text-xs text-slate-500"></p>
+          </div>
+
+          <!-- Memo -->
+          <div>
+            <label for="input-memo" class="block text-xs font-semibold text-slate-700 mb-1">메모 (선택)</label>
+            <input id="input-memo" type="text" maxlength="100" placeholder="예: 아침 식사 전, 가벼운 걷기 30분 후" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          </div>
+
+          <div class="pt-2 flex items-center justify-end gap-2">
+            <button type="button" id="btn-reset-form" class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200 transition">초기화</button>
+            <button type="submit" class="px-5 py-2 text-sm font-semibold text-white bg-teal-600 rounded-lg hover:bg-teal-700 transition shadow-sm">저장하기</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- TAB 3: HISTORY -->
+    <section id="view-history" class="hidden space-y-4 fade-in">
+      <div class="card p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex bg-slate-100 rounded-lg p-1 gap-1">
+            <button type="button" data-filter="all" class="filter-btn px-2.5 py-1 text-xs font-medium rounded-md bg-white text-slate-900 shadow-sm">전체</button>
+            <button type="button" data-filter="glucose" class="filter-btn px-2.5 py-1 text-xs font-medium rounded-md text-slate-600">혈당</button>
+            <button type="button" data-filter="bp" class="filter-btn px-2.5 py-1 text-xs font-medium rounded-md text-slate-600">혈압</button>
+            <button type="button" data-filter="weight" class="filter-btn px-2.5 py-1 text-xs font-medium rounded-md text-slate-600">체중</button>
+          </div>
+          <select id="sort-select" class="px-2.5 py-1.5 text-xs font-medium border border-slate-200 rounded-lg bg-white text-slate-700">
+            <option value="desc">최신순</option>
+            <option value="asc">오래된순</option>
+          </select>
+        </div>
+
+        <div class="relative flex-1 min-w-[180px] max-w-xs">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="search-input" type="text" placeholder="메모 또는 날짜 검색..." class="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+      </div>
+
+      <div class="card overflow-hidden">
+        <!-- Mobile Card List (no horizontal scroll) -->
+        <div id="history-cards" class="md:hidden divide-y divide-slate-100"></div>
+
+        <!-- Desktop Table -->
+        <div class="hidden md:block overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
+                <th class="px-4 py-3">일시</th>
+                <th class="px-4 py-3">항목</th>
+                <th class="px-4 py-3">측정값</th>
+                <th class="px-4 py-3">상태</th>
+                <th class="px-4 py-3">메모</th>
+                <th class="px-4 py-3 text-right">관리</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+        <div id="history-empty" class="hidden py-12 text-center text-sm text-slate-400">
+          조건에 맞는 기록이 없습니다.
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SETTINGS -->
+    <section id="view-settings" class="hidden max-w-2xl mx-auto space-y-4 fade-in">
+      <div class="card p-5 sm:p-6">
+        <h2 class="text-lg font-bold text-slate-900 mb-1">신체 정보 및 목표</h2>
+        <p class="text-xs text-slate-500 mb-4">BMI 자동 계산과 목표 체중 기준선에 사용됩니다.</p>
+        <form id="settings-form" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="set-height" class="block text-xs font-semibold text-slate-700 mb-1">키 (cm)</label>
+              <input id="set-height" type="number" min="100" max="230" step="0.5" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+            <div>
+              <label for="set-goal-weight" class="block text-xs font-semibold text-slate-700 mb-1">목표 체중 (kg)</label>
+              <input id="set-goal-weight" type="number" min="30" max="200" step="0.1" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+            <div>
+              <label for="set-sex" class="block text-xs font-semibold text-slate-700 mb-1">성별 (허리둘레 참고)</label>
+              <select id="set-sex" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+                <option value="male">남성 (≥90cm)</option>
+                <option value="female">여성 (≥85cm)</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex justify-end">
+            <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition">설정 저장</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 mb-1">데이터 백업 및 가족 공유</h2>
+            <p class="text-xs text-slate-500">모든 데이터는 현재 브라우저(localStorage)에 자동 저장됩니다.</p>
+          </div>
+          <span id="last-backup-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">마지막 백업: 없음</span>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btn-share-family" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-bold text-white bg-blue-600 rounded-xl hover:bg-blue-700 transition shadow-sm">
+            <i data-lucide="send" class="w-4 h-4"></i>가족에게 보내기
+          </button>
+          <button id="btn-export-json" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 transition">
+            <i data-lucide="file-json" class="w-4 h-4"></i>JSON 백업 저장
+          </button>
+          <label class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition cursor-pointer">
+            <i data-lucide="upload" class="w-4 h-4"></i>JSON 불러오기
+            <input id="input-import-json" type="file" accept=".json" class="hidden" />
+          </label>
+          <button id="btn-restore-sample" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-teal-700 bg-teal-50 border border-teal-200 rounded-lg hover:bg-teal-100 transition">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>예시 데이터 복원
+          </button>
+          <button id="btn-clear-all" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>모든 기록 삭제
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- In-page Confirm Modal -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 border border-slate-200">
+      <h3 id="modal-title" class="text-base font-bold text-slate-900">확인</h3>
+      <p id="modal-desc" class="text-sm text-slate-600 mt-1.5"></p>
+      <div class="flex justify-end gap-2 mt-5">
+        <button id="modal-cancel" type="button" class="px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200 transition">취소</button>
+        <button id="modal-ok" type="button" class="px-3.5 py-1.5 text-xs font-semibold text-white bg-rose-600 rounded-lg hover:bg-rose-700 transition">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-teal-400"></i>
+    <span id="toast-msg"></span>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY_RECORDS = 'healthlog_records_v1';
+      const STORAGE_KEY_SETTINGS = 'healthlog_settings_v1';
+      const STORAGE_KEY_SAMPLE = 'healthlog_is_sample_v1';
+      const STORAGE_KEY_LAST_BACKUP = 'healthlog_last_backup_v1';
+      const STORAGE_KEY_BACKUP_SNOOZE = 'healthlog_backup_snooze_v1';
+      const BACKUP_REMINDER_DAYS = 7;
+
+      const DEFAULT_SETTINGS = {
+        heightCm: 172,
+        goalWeightKg: 68.0,
+        sex: 'male'
+      };
+
+      let records = [];
+      let settings = { ...DEFAULT_SETTINGS };
+      let isSampleData = false;
+      let lastBackupAt = null;
+      let backupSnoozeUntil = 0;
+      let manualMealSetIdx = null;
+      let activeTab = 'dashboard';
+      let activeRange = '14';
+      let activeTypeForm = 'glucose';
+      let historyFilter = 'all';
+      let historySort = 'desc';
+      let historySearch = '';
+      let modalCallback = null;
+      let toastTimer = null;
+
+      let charts = {
+        glucose: null,
+        bp: null,
+        weight: null
+      };
+
+      // Safe localStorage helpers
+      function lsGet(key) {
+        try { return localStorage.getItem(key); } catch (e) { return null; }
+      }
+      function lsSet(key, val) {
+        try { localStorage.setItem(key, val); } catch (e) {}
+      }
+
+      // Generate 10 days of realistic sample data anchored to today
+      function buildSampleData() {
+        const now = new Date();
+        const items = [];
+        const pad = (n) => String(n).padStart(2, '0');
+        const fmtDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+        const gFast = [98, 95, 102, 97, 94, 99, 96, 93, 95, 92];
+        const gPost = [138, 132, 145, 135, 129, 136, 131, 128, 133, 126];
+        const bpSys = [126, 122, 128, 121, 119, 124, 118, 120, 117, 116];
+        const bpDia = [81, 79, 82, 78, 77, 80, 76, 77, 75, 75];
+        const bpPul = [72, 70, 74, 69, 68, 71, 67, 68, 66, 67];
+        const weights = [71.4, 71.2, 71.0, 70.8, 70.9, 70.6, 70.4, 70.2, 70.0, 69.8];
+
+        let idSeq = 1;
+        for (let i = 9; i >= 0; i--) {
+          const d = new Date(now);
+          d.setDate(now.getDate() - i);
+          const dateStr = fmtDate(d);
+          const idx = 9 - i;
+
+          items.push({
+            id: `sample-g1-${idSeq++}`,
+            type: 'glucose',
+            datetime: `${dateStr}T07:30`,
+            value: gFast[idx],
+            context: 'fasting',
+            memo: idx === 2 ? '전날 야식' : '기상 후 공복'
+          });
+          items.push({
+            id: `sample-g2-${idSeq++}`,
+            type: 'glucose',
+            datetime: `${dateStr}T14:00`,
+            value: gPost[idx],
+            context: 'post2h',
+            memo: idx % 2 === 0 ? '점심 식사 후 걷기' : '점심 식후 2시간'
+          });
+          items.push({
+            id: `sample-b-${idSeq++}`,
+            type: 'bp',
+            datetime: `${dateStr}T08:00`,
+            systolic: bpSys[idx],
+            diastolic: bpDia[idx],
+            pulse: bpPul[idx],
+            memo: '아침 가정혈압'
+          });
+          items.push({
+            id: `sample-w-${idSeq++}`,
+            type: 'weight',
+            datetime: `${dateStr}T07:15`,
+            weight: weights[idx],
+            waist: idx === 0 ? 84.5 : (idx === 9 ? 83.0 : null),
+            memo: idx === 9 ? '주간 허리둘레 체크' : '기상 직후 측정'
+          });
+        }
+        return items;
+      }
+
+      function loadState() {
+        try {
+          const savedSettings = JSON.parse(lsGet(STORAGE_KEY_SETTINGS));
+          if (savedSettings && typeof savedSettings === 'object') {
+            settings = { ...DEFAULT_SETTINGS, ...savedSettings };
+          }
+        } catch (e) {}
+
+        const savedBackup = lsGet(STORAGE_KEY_LAST_BACKUP);
+        lastBackupAt = savedBackup ? parseInt(savedBackup, 10) || null : null;
+        const savedSnooze = lsGet(STORAGE_KEY_BACKUP_SNOOZE);
+        backupSnoozeUntil = savedSnooze ? parseInt(savedSnooze, 10) || 0 : 0;
+
+        try {
+          const raw = lsGet(STORAGE_KEY_RECORDS);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              records = parsed;
+              isSampleData = lsGet(STORAGE_KEY_SAMPLE) === 'true';
+              return;
+            }
+          }
+        } catch (e) {}
+
+        records = buildSampleData();
+        isSampleData = true;
+        saveState();
+      }
+
+      function saveState() {
+        lsSet(STORAGE_KEY_RECORDS, JSON.stringify(records));
+        lsSet(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+        lsSet(STORAGE_KEY_SAMPLE, isSampleData ? 'true' : 'false');
+        if (lastBackupAt) lsSet(STORAGE_KEY_LAST_BACKUP, String(lastBackupAt));
+        else lsSet(STORAGE_KEY_LAST_BACKUP, '');
+        lsSet(STORAGE_KEY_BACKUP_SNOOZE, String(backupSnoozeUntil || 0));
+      }
+
+      // Medical classification helpers (grounded in Korean guidelines)
+      function evalGlucose(value, ctx) {
+        if (value == null || isNaN(value)) return { label: '입력 대기', cls: 'bg-slate-100 text-slate-600' };
+        if (value < 70) return { label: '저혈당 주의', cls: 'bg-purple-100 text-purple-800' };
+        if (ctx === 'fasting') {
+          if (value < 100) return { label: '정상', cls: 'bg-emerald-100 text-emerald-800' };
+          if (value <= 125) return { label: '전단계 (공복혈당장애)', cls: 'bg-amber-100 text-amber-800' };
+          return { label: '높음 (당뇨 기준)', cls: 'bg-rose-100 text-rose-800' };
+        }
+        if (value < 140) return { label: '정상', cls: 'bg-emerald-100 text-emerald-800' };
+        if (value <= 199) return { label: ctx === 'post2h' ? '전단계 (내당능장애)' : '주의', cls: 'bg-amber-100 text-amber-800' };
+        return { label: '높음 (당뇨 기준)', cls: 'bg-rose-100 text-rose-800' };
+      }
+
+      function evalBP(sys, dia) {
+        if (sys == null || dia == null || isNaN(sys) || isNaN(dia)) return { label: '입력 대기', cls: 'bg-slate-100 text-slate-600' };
+        if (sys >= 160 || dia >= 100) return { label: '2기 고혈압', cls: 'bg-rose-100 text-rose-800' };
+        if (sys < 140 && dia >= 90) return { label: '이완기단독고혈압', cls: 'bg-rose-100 text-rose-800' };
+        if (sys >= 140 || dia >= 90) return { label: '1기 고혈압', cls: 'bg-rose-100 text-rose-800' };
+        if (sys >= 130 || dia >= 80) return { label: '고혈압 전단계', cls: 'bg-amber-100 text-amber-800' };
+        if (sys >= 120 && dia < 80) return { label: '주의혈압', cls: 'bg-yellow-100 text-yellow-800' };
+        return { label: '정상', cls: 'bg-emerald-100 text-emerald-800' };
+      }
+
+      function calcBMI(weightKg, heightCm) {
+        const h = Number(heightCm) / 100;
+        if (!h || h <= 0 || !weightKg || weightKg <= 0) return null;
+        return weightKg / (h * h);
+      }
+
+      function evalBMI(bmi) {
+        if (bmi == null || isNaN(bmi)) return { label: '-', cls: 'bg-slate-100 text-slate-600' };
+        if (bmi < 18.5) return { label: '저체중', cls: 'bg-sky-100 text-sky-800' };
+        if (bmi < 23.0) return { label: '정상', cls: 'bg-emerald-100 text-emerald-800' };
+        if (bmi < 25.0) return { label: '비만 전단계', cls: 'bg-amber-100 text-amber-800' };
+        if (bmi < 30.0) return { label: '1단계 비만', cls: 'bg-orange-100 text-orange-800' };
+        if (bmi < 35.0) return { label: '2단계 비만', cls: 'bg-rose-100 text-rose-800' };
+        return { label: '3단계 비만', cls: 'bg-rose-200 text-rose-900' };
+      }
+
+      function ctxLabel(ctx) {
+        if (ctx === 'fasting') return '공복';
+        if (ctx === 'post2h') return '식후 2시간';
+        return '기타';
+      }
+
+      function formatDT(dt) {
+        if (!dt) return '';
+        const [d, t] = dt.split('T');
+        return `${d} ${t || ''}`.trim();
+      }
+
+      function shortDate(dt) {
+        if (!dt) return '';
+        const d = dt.split('T')[0];
+        return d.slice(5).replace('-', '/');
+      }
+
+      function getFilteredByRange(list) {
+        if (activeRange === 'all') return [...list];
+        const days = parseInt(activeRange, 10);
+        const cutoff = new Date();
+        cutoff.setHours(0, 0, 0, 0);
+        cutoff.setDate(cutoff.getDate() - (days - 1));
+        return list.filter((r) => new Date(r.datetime) >= cutoff);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // UI helpers
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        document.getElementById('toast-msg').textContent = msg;
+        el.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+      }
+
+      function openConfirm(title, desc, onOk) {
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-desc').textContent = desc;
+        modalCallback = onOk;
+        document.getElementById('confirm-modal').classList.remove('hidden');
+      }
+
+      function closeConfirm() {
+        document.getElementById('confirm-modal').classList.add('hidden');
+        modalCallback = null;
+      }
+
+      function switchTab(tab) {
+        activeTab = tab;
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.tab === tab);
+        });
+        ['dashboard', 'add', 'history', 'settings'].forEach((id) => {
+          document.getElementById(`view-${id}`).classList.toggle('hidden', id !== tab);
+        });
+        if (tab === 'dashboard') renderDashboard();
+        if (tab === 'history') renderHistory();
+        if (tab === 'settings') renderSettings();
+        if (tab === 'add') updateLivePreview();
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function formatBackupDate(ts) {
+        if (!ts) return '없음';
+        const d = new Date(ts);
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      }
+
+      function updateBackupBanner() {
+        const banner = document.getElementById('backup-banner');
+        const badge = document.getElementById('last-backup-badge');
+        if (badge) {
+          badge.textContent = `마지막 백업: ${formatBackupDate(lastBackupAt)}`;
+          badge.className = lastBackupAt
+            ? 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700'
+            : 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800';
+        }
+        if (!banner) return;
+
+        // Only prompt when real records exist and not snoozed
+        const now = Date.now();
+        if (isSampleData || records.length === 0 || now < backupSnoozeUntil) {
+          banner.classList.add('hidden');
+          return;
+        }
+        const elapsedMs = lastBackupAt ? (now - lastBackupAt) : Infinity;
+        const limitMs = BACKUP_REMINDER_DAYS * 24 * 60 * 60 * 1000;
+        if (elapsedMs >= limitMs) {
+          const desc = document.getElementById('backup-banner-desc');
+          if (!lastBackupAt) {
+            desc.textContent = `기록이 ${records.length}건 저장되어 있습니다. 아직 백업 기록이 없으니 한 번 저장하거나 가족에게 보내 보세요.`;
+          } else {
+            const days = Math.floor(elapsedMs / (24 * 60 * 60 * 1000));
+            desc.textContent = `마지막 백업 후 ${days}일이 지났습니다. 버튼 한 번으로 저장하거나 가족에게 보낼 수 있습니다.`;
+          }
+          banner.classList.remove('hidden');
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+
+      function buildSummaryText() {
+        const sortedAsc = [...records].sort((a, b) => a.datetime.localeCompare(b.datetime));
+        const g = [...sortedAsc].reverse().find((r) => r.type === 'glucose');
+        const b = [...sortedAsc].reverse().find((r) => r.type === 'bp');
+        const w = [...sortedAsc].reverse().find((r) => r.type === 'weight');
+        const lines = [`[헬스로그 건강 기록 요약]`];
+        lines.push(`총 기록: ${records.length}건`);
+        if (g) lines.push(`최근 혈당(${ctxLabel(g.context)}): ${g.value} mg/dL (${evalGlucose(g.value, g.context).label})`);
+        if (b) lines.push(`최근 혈압: ${b.systolic}/${b.diastolic} mmHg (${evalBP(b.systolic, b.diastolic).label})`);
+        if (w) {
+          const bmi = calcBMI(w.weight, settings.heightCm);
+          lines.push(`최근 체중: ${w.weight.toFixed(1)} kg (BMI ${bmi ? bmi.toFixed(1) : '-'}, ${evalBMI(bmi).label})`);
+        }
+        return lines.join('\n');
+      }
+
+      function copyFallback(text) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function performJsonBackup() {
+        const payload = JSON.stringify({ settings, records, backedUpAt: new Date().toISOString() }, null, 2);
+        downloadFile(`healthlog_backup_${new Date().toISOString().slice(0, 10)}.json`, payload, 'application/json');
+        lastBackupAt = Date.now();
+        backupSnoozeUntil = 0;
+        saveState();
+        updateBackupBanner();
+        showToast('백업 파일을 저장했습니다.');
+      }
+
+      async function shareWithFamily() {
+        if (!records.length) {
+          showToast('보낼 기록이 없습니다.');
+          return;
+        }
+        const filename = `healthlog_backup_${new Date().toISOString().slice(0, 10)}.json`;
+        const payload = JSON.stringify({ settings, records, backedUpAt: new Date().toISOString() }, null, 2);
+        const summary = buildSummaryText();
+
+        if (navigator.share) {
+          try {
+            const file = new File([payload], filename, { type: 'application/json' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              await navigator.share({
+                title: '헬스로그 건강 기록 백업',
+                text: summary,
+                files: [file]
+              });
+              lastBackupAt = Date.now();
+              backupSnoozeUntil = 0;
+              saveState();
+              updateBackupBanner();
+              showToast('가족에게 백업 파일을 보냈습니다.');
+              return;
+            }
+          } catch (e) {
+            if (e && e.name === 'AbortError') return;
+          }
+          try {
+            await navigator.share({
+              title: '헬스로그 건강 기록 요약',
+              text: summary
+            });
+            lastBackupAt = Date.now();
+            backupSnoozeUntil = 0;
+            saveState();
+            updateBackupBanner();
+            showToast('가족에게 건강 요약을 보냈습니다.');
+            return;
+          } catch (e) {
+            if (e && e.name === 'AbortError') return;
+          }
+        }
+
+        // Fallback: save JSON file + copy summary text
+        performJsonBackup();
+        const copied = copyFallback(summary);
+        if (copied) {
+          showToast('백업 파일 저장 및 요약 복사 완료! 카톡/문자에 붙여넣으세요.');
+        }
+      }
+
+      function renderAll() {
+        document.getElementById('sample-banner').classList.toggle('hidden', !isSampleData);
+        updateBackupBanner();
+        if (activeTab === 'dashboard') renderDashboard();
+        if (activeTab === 'history') renderHistory();
+        if (activeTab === 'settings') renderSettings();
+        if (window.lucide) lucide.createIcons();
+      }
+
+      // 7 Korean meal sets matched directly to yesterday's (or latest) blood sugar level + calories & nutrients
+      const MEAL_SETS = [
+        {
+          id: 1,
+          name: '① 저혈당 예방 안정식',
+          rangeLabel: '혈당 70 mg/dL 미만',
+          kcal: '약 1,800 kcal',
+          nutrients: '복합탄수화물 규칙 섭취 · 단백질 보강',
+          tone: 'rose',
+          headline: '저혈당 주의 기록이 있었어요 — 규칙적 식사 우선',
+          summary: '공복이 길어지지 않도록 정해진 시간에 천천히 흡수되는 탄수화물과 단백질을 함께 챙기세요.',
+          meals: [
+            '아침: 잡곡밥 1공기 + 계란국 + 나물 반찬',
+            '점심: 비빔밥(밥 1공기, 달걀·나물 듬뿍) + 맑은 된장국',
+            '저녁: 생선구이 + 잡곡밥 2/3공기 + 찐 채소 (간식: 우유·바나나 반 개)'
+          ],
+          exercise: '오늘은 무리한 운동을 쉬고, 혈당과 컨디션이 안정된 뒤 가볍게 움직이세요. 어지러우면 즉시 당분을 섭취하고 재측정하세요.',
+          warning: true
+        },
+        {
+          id: 2,
+          name: '② 균형 유지 한식 (안정 하단)',
+          rangeLabel: '공복 70~89 · 식후 120 미만',
+          kcal: '약 1,800 kcal',
+          nutrients: '탄수화물 55% · 단백질 20% · 지방 25%',
+          tone: 'emerald',
+          headline: '혈당이 아주 안정적이었어요! 잘 유지하고 계세요',
+          summary: '균형 잡힌 잡곡 한식과 규칙적인 산책으로 지금의 좋은 흐름을 이어가 보세요.',
+          meals: [
+            '아침: 현미·잡곡밥 2/3공기 + 두부조림(약하게) + 시금치나물',
+            '점심: 닭고기 야채볶음 + 잡곡밥 2/3공기 + 미역국',
+            '저녁: 고등어구이 + 애호박나물 + 쌈채소'
+          ],
+          exercise: '하루 20~30분 가벼운 산책이나 국민체조로 활력을 유지해 보세요.',
+          warning: false
+        },
+        {
+          id: 3,
+          name: '③ 식이섬유 강화 유지식 (안정 상단)',
+          rangeLabel: '공복 90~99 · 식후 120~139',
+          kcal: '약 1,700 kcal',
+          nutrients: '식이섬유 강화 · 백미→잡곡 전환',
+          tone: 'emerald',
+          headline: '정상 범위 상단이에요 — 식이섬유를 살짝 늘려 보세요',
+          summary: '채소 반찬을 한 가지 더 챙기고 밥을 잡곡밥으로 바꾸면 혈당이 더 부드럽게 유지됩니다.',
+          meals: [
+            '아침: 귀리·보리 잡곡밥 2/3공기 + 계란찜 + 오이무침',
+            '점심: 연두부 샐러드 + 비빔나물밥(양념장 반만)',
+            '저녁: 삼치구이 + 브로콜리·양배추 찜 + 맑은 버섯국'
+          ],
+          exercise: '점심이나 저녁 식후 20분 정도 천천히 평지를 걸어보세요.',
+          warning: false
+        },
+        {
+          id: 4,
+          name: '④ 경계·전단계 저당 관리식',
+          rangeLabel: '공복 100~114 · 식후 140~169',
+          kcal: '약 1,600 kcal',
+          nutrients: '탄수화물 45% · 단백질 25% · 저당·고섬유',
+          tone: 'amber',
+          headline: '혈당이 살짝 높았어요 — 식사 순서를 바꿔 보세요',
+          summary: '채소 → 단백질 → 밥 순서로 천천히 드시면 같은 양을 먹어도 식후 혈당 상승폭을 줄일 수 있습니다.',
+          meals: [
+            '아침: 삶은 달걀 1개 + 오이·방울토마토 + 잡곡밥 반 공기',
+            '점심: 닭가슴살·채소 볶음 + 잡곡밥 반 공기 + 쌈채소',
+            '저녁: 순두부찌개(싱겁게, 건더기 위주) + 숙주나물'
+          ],
+          exercise: '식후 30분~1시간 안에 15~20분 가벼운 산책이나 실내 제자리 걷기를 해 보세요.',
+          warning: false
+        },
+        {
+          id: 5,
+          name: '⑤ 전단계 집중 조절식',
+          rangeLabel: '공복 115~125 · 식후 170~199',
+          kcal: '약 1,500 kcal',
+          nutrients: '탄수화물 40% · 단백질 30% · 당질 감량',
+          tone: 'amber',
+          headline: '전단계 상단 수치예요 — 탄수화물을 줄여 보세요',
+          summary: '흰쌀밥·국수·떡·과일주스는 피하고 두부·생선·달걀 같은 단백질로 포만감을 채워 보세요.',
+          meals: [
+            '아침: 두부구이(들기름 약간) + 양배추 찜 + 잡곡밥 1/3공기',
+            '점심: 제육 대신 돼지앞다리 수육(소량) + 상추·깻잎 쌈 + 나물',
+            '저녁: 가자미구이 + 버섯·애호박 볶음 + 맑은 콩나물국'
+          ],
+          exercise: '점심·저녁 식후 20분씩 나누어 걷고, 실내에서는 의자 앉았다 일어나기를 가볍게 10회 해 보세요.',
+          warning: false
+        },
+        {
+          id: 6,
+          name: '⑥ 고혈당 조절식 (당뇨 기준)',
+          rangeLabel: '공복 126~249 · 식후 200~249',
+          kcal: '약 1,400 kcal',
+          nutrients: '저탄수(35%) · 고단백(30%) · 단당류 제한',
+          tone: 'rose',
+          headline: '혈당이 높게 나왔어요 — 저당·단백질 위주로 조절하세요',
+          summary: '단맛 양념·흰빵·면·과일 섭취를 잠시 줄이고, 수치가 반복해서 높으면 담당 의료진과 상의하세요.',
+          meals: [
+            '아침: 삶은 달걀 2개 + 오이·브로콜리 + 무가당 두유 반 컵',
+            '점심: 구운 생선(간 약하게) + 쌈채소 + 현미밥 1/3공기',
+            '저녁: 두부야채전골(국물 적게, 버섯·청경채 듬뿍)'
+          ],
+          exercise: '식후 15~20분 숨차지 않게 천천히 걸으시고, 어지럽거나 몸이 무거우면 무리하지 마세요.',
+          warning: false
+        },
+        {
+          id: 7,
+          name: '⑦ 고혈당 긴급 안정식',
+          rangeLabel: '혈당 250 mg/dL 이상',
+          kcal: '약 1,300 kcal',
+          nutrients: '당질 최소화 · 수분·단백질 중심',
+          tone: 'rose',
+          headline: '혈당이 매우 높게 측정되었어요 — 휴식·재측정 우선',
+          summary: '오늘은 무리한 운동을 피하고 물을 충분히 마시며 혈당을 다시 확인해 보세요. 지속되면 병원에 연락하세요.',
+          meals: [
+            '아침: 부드러운 계란찜 + 데친 시금치·양배추(양념 최소화)',
+            '점심: 맑은 두부·버섯국(건더기 위주) + 찐 생선 소량',
+            '저녁: 흰밥·면·과일·간식은 피하고 데친 채소와 닭가슴살·두부'
+          ],
+          exercise: '고혈당 상태에서는 격한 운동을 피하고, 휴식 후 재측정해 가족·의료진에게 알려주세요.',
+          warning: true
+        }
+      ];
+
+      function pickMealSetIndex(gList) {
+        if (!gList.length) return 2; // default balanced set ③
+        if (gList.some((r) => r.value < 70)) return 0; // ①
+        if (gList.some((r) => r.value >= 250)) return 6; // ⑦
+        if (gList.some((r) => (r.context === 'fasting' ? r.value >= 126 : r.value >= 200))) return 5; // ⑥
+        if (gList.some((r) => (r.context === 'fasting' ? r.value >= 115 : r.value >= 170))) return 4; // ⑤
+        if (gList.some((r) => (r.context === 'fasting' ? r.value >= 100 : r.value >= 140))) return 3; // ④
+        if (gList.some((r) => (r.context === 'fasting' ? r.value >= 90 : r.value >= 120))) return 2; // ③
+        return 1; // ②
+      }
+
+      function buildDailyCoaching() {
+        if (!records.length) {
+          const fallback = MEAL_SETS[1];
+          return {
+            basis: '시작 안내',
+            autoIdx: 1,
+            displayIdx: manualMealSetIdx !== null ? manualMealSetIdx : 1,
+            mealSet: MEAL_SETS[manualMealSetIdx !== null ? manualMealSetIdx : 1],
+            bpNote: '',
+            latestGText: ''
+          };
+        }
+
+        const pad = (n) => String(n).padStart(2, '0');
+        const fmtDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        const yDate = new Date();
+        yDate.setDate(yDate.getDate() - 1);
+        const yStr = fmtDate(yDate);
+
+        let targetRecords = records.filter((r) => r.datetime.startsWith(yStr));
+        let basis = '어제 기록 기준';
+        if (!targetRecords.length) {
+          const latestDay = [...records].sort((a, b) => b.datetime.localeCompare(a.datetime))[0].datetime.split('T')[0];
+          targetRecords = records.filter((r) => r.datetime.startsWith(latestDay));
+          basis = `${latestDay.slice(5).replace('-', '/')} 기록 기준`;
+        }
+
+        const gList = targetRecords.filter((r) => r.type === 'glucose');
+        const bList = targetRecords.filter((r) => r.type === 'bp');
+
+        const autoIdx = pickMealSetIndex(gList);
+        const displayIdx = manualMealSetIdx !== null ? manualMealSetIdx : autoIdx;
+        const mealSet = { ...MEAL_SETS[displayIdx] };
+
+        // Describe highest/notable glucose reading used
+        let latestGText = '';
+        if (gList.length) {
+          const worstG = [...gList].sort((a, b) => b.value - a.value)[0];
+          latestGText = `${ctxLabel(worstG.context)} ${worstG.value} mg/dL`;
+        }
+
+        // Factor in blood pressure for low-sodium override & safety warning
+        let bpNote = '';
+        const veryHighBP = bList.some((r) => r.systolic >= 160 || r.diastolic >= 100);
+        const elevatedBP = bList.some((r) => r.systolic >= 120 || r.diastolic >= 80);
+        if (veryHighBP) {
+          bpNote = '혈압 높음(≥160/100) · 무리한 운동 중단 및 저염 필수';
+          mealSet.warning = true;
+          mealSet.tone = 'rose';
+          mealSet.exercise = '혈압이 160/100 mmHg 이상으로 측정되어 오늘은 운동보다 휴식과 재측정이 우선입니다. 두통·흉통 시 즉시 병원을 방문하세요.';
+        } else if (elevatedBP) {
+          bpNote = '혈압 주의 동반 · 국물 절반 이상 남기기(저염 조리)';
+        }
+
+        return { basis, autoIdx, displayIdx, mealSet, bpNote, latestGText };
+      }
+
+      function renderDailyCoaching() {
+        const el = document.getElementById('daily-coaching-card');
+        if (!el) return;
+        const { basis, autoIdx, displayIdx, mealSet, bpNote, latestGText } = buildDailyCoaching();
+        const isManual = manualMealSetIdx !== null && manualMealSetIdx !== autoIdx;
+        const theme = {
+          emerald: { wrap: 'bg-emerald-50/70 border-emerald-200', badge: 'bg-emerald-100 text-emerald-800', iconBg: 'bg-emerald-600', icon: 'check-circle-2' },
+          amber: { wrap: 'bg-amber-50/70 border-amber-200', badge: 'bg-amber-100 text-amber-800', iconBg: 'bg-amber-500', icon: 'sparkles' },
+          rose: { wrap: 'bg-rose-50/80 border-rose-200', badge: 'bg-rose-100 text-rose-800', iconBg: 'bg-rose-600', icon: 'alert-triangle' }
+        }[mealSet.tone] || { wrap: 'bg-slate-50 border-slate-200', badge: 'bg-slate-200 text-slate-700', iconBg: 'bg-slate-700', icon: 'heart-handshake' };
+
+        el.className = `rounded-2xl border p-4 sm:p-5 ${theme.wrap}`;
+        el.innerHTML = `
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+            <div class="flex items-start gap-2.5 min-w-0">
+              <div class="w-8 h-8 rounded-xl ${theme.iconBg} text-white flex items-center justify-center shrink-0 mt-0.5">
+                <i data-lucide="${theme.icon}" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0">
+                <h3 class="text-sm sm:text-base font-bold text-slate-900 leading-snug">${mealSet.headline}</h3>
+                <p class="text-xs text-slate-600 mt-0.5">${mealSet.summary}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+              <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${theme.badge}">${basis}${latestGText ? ` · ${latestGText}` : ''}</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-700">
+            <div class="bg-white/95 rounded-xl border border-slate-200/80 p-3 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-1.5">
+                <p class="font-bold text-slate-900 flex items-center gap-1.5">
+                  <i data-lucide="utensils" class="w-3.5 h-3.5 text-teal-600"></i>${mealSet.name}
+                </p>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-teal-50 text-teal-800">${mealSet.kcal}</span>
+              </div>
+              <p class="text-[11px] text-slate-500 font-medium">${mealSet.rangeLabel} · ${mealSet.nutrients}</p>
+              ${bpNote ? `<p class="text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2 py-1">${bpNote}</p>` : ''}
+              <ul class="space-y-1 text-slate-700 pt-0.5">
+                ${mealSet.meals.map((it) => `<li>• ${it}</li>`).join('')}
+              </ul>
+              <div class="pt-1 flex items-center justify-between gap-2 border-t border-slate-100">
+                <span class="text-[10px] text-slate-400">${isManual ? '직접 선택해 보는 중' : '전날 혈당 수치 자동 매칭'}</span>
+                <div class="flex items-center gap-1.5">
+                  ${isManual ? `<button type="button" id="btn-meal-auto" class="text-[11px] font-semibold text-teal-700 hover:underline">자동 추천으로</button>` : ''}
+                  <button type="button" id="btn-meal-next" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 transition">다른 식단 보기 (${displayIdx + 1}/7)</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white/95 rounded-xl border border-slate-200/80 p-3 flex flex-col justify-between">
+              <div>
+                <p class="font-bold text-slate-900 mb-1.5 flex items-center gap-1.5">
+                  <i data-lucide="footprints" class="w-3.5 h-3.5 ${mealSet.warning ? 'text-rose-600' : 'text-indigo-600'}"></i>오늘 추천 운동 · 활동
+                </p>
+                <p class="text-slate-600 leading-relaxed">${mealSet.exercise}</p>
+              </div>
+              <p class="text-[10px] text-slate-400 mt-3 pt-2 border-t border-slate-100">※ 7단계 식단은 일반 건강 참고용(성인 기준)이며 질환·복용약·체중에 따라 달라질 수 있습니다.</p>
+            </div>
+          </div>
+        `;
+
+        const nextBtn = document.getElementById('btn-meal-next');
+        if (nextBtn) {
+          nextBtn.addEventListener('click', () => {
+            manualMealSetIdx = (displayIdx + 1) % MEAL_SETS.length;
+            renderDailyCoaching();
+            if (window.lucide) lucide.createIcons();
+          });
+        }
+        const autoBtn = document.getElementById('btn-meal-auto');
+        if (autoBtn) {
+          autoBtn.addEventListener('click', () => {
+            manualMealSetIdx = null;
+            renderDailyCoaching();
+            if (window.lucide) lucide.createIcons();
+          });
+        }
+      }
+
+      // Render Dashboard
+      function renderDashboard() {
+        const sortedAsc = [...records].sort((a, b) => a.datetime.localeCompare(b.datetime));
+        const gAll = sortedAsc.filter((r) => r.type === 'glucose');
+        const bAll = sortedAsc.filter((r) => r.type === 'bp');
+        const wAll = sortedAsc.filter((r) => r.type === 'weight');
+
+        const latestG = gAll[gAll.length - 1];
+        const prevG = latestG ? [...gAll.slice(0, -1)].reverse().find((r) => r.context === latestG.context) : null;
+        const latestB = bAll[bAll.length - 1];
+        const prevB = bAll[bAll.length - 2];
+        const latestW = wAll[wAll.length - 1];
+        const prevW = wAll[wAll.length - 2];
+
+        const latestBMI = latestW ? calcBMI(latestW.weight, settings.heightCm) : null;
+        const gStatus = latestG ? evalGlucose(latestG.value, latestG.context) : { label: '기록 없음', cls: 'bg-slate-100 text-slate-500' };
+        const bStatus = latestB ? evalBP(latestB.systolic, latestB.diastolic) : { label: '기록 없음', cls: 'bg-slate-100 text-slate-500' };
+        const bmiStatus = latestBMI ? evalBMI(latestBMI) : { label: '기록 없음', cls: 'bg-slate-100 text-slate-500' };
+
+        const diffText = (cur, prev, unit, digits = 0) => {
+          if (cur == null || prev == null) return '이전 기록 없음';
+          const d = cur - prev;
+          const sign = d > 0 ? '+' : '';
+          return `직전 대비 ${sign}${d.toFixed(digits)} ${unit}`;
+        };
+
+        const goalDiff = (latestW && settings.goalWeightKg)
+          ? (latestW.weight - settings.goalWeightKg)
+          : null;
+
+        document.getElementById('kpi-grid').innerHTML = `
+          <div class="card p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
+                <i data-lucide="droplet" class="w-3.5 h-3.5 text-amber-500"></i>최근 혈당
+              </span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${gStatus.cls}">${gStatus.label}</span>
+            </div>
+            <div class="flex items-baseline gap-1.5">
+              <span class="text-2xl font-bold text-slate-900">${latestG ? latestG.value : '—'}</span>
+              <span class="text-xs text-slate-500">mg/dL</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1.5">${latestG ? `${ctxLabel(latestG.context)} · ${diffText(latestG.value, prevG?.value, 'mg/dL')}` : '첫 기록을 추가해 보세요'}</p>
+          </div>
+
+          <div class="card p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
+                <i data-lucide="heart-pulse" class="w-3.5 h-3.5 text-rose-500"></i>최근 혈압
+              </span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${bStatus.cls}">${bStatus.label}</span>
+            </div>
+            <div class="flex items-baseline gap-1.5">
+              <span class="text-2xl font-bold text-slate-900">${latestB ? `${latestB.systolic}/${latestB.diastolic}` : '—'}</span>
+              <span class="text-xs text-slate-500">mmHg</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1.5">${latestB ? `${latestB.pulse ? `맥박 ${latestB.pulse} · ` : ''}${diffText(latestB.systolic, prevB?.systolic, 'mmHg')}` : '첫 기록을 추가해 보세요'}</p>
+          </div>
+
+          <div class="card p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
+                <i data-lucide="scale" class="w-3.5 h-3.5 text-teal-600"></i>최근 체중
+              </span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700">${settings.goalWeightKg ? `목표 ${settings.goalWeightKg}kg` : '목표 미설정'}</span>
+            </div>
+            <div class="flex items-baseline gap-1.5">
+              <span class="text-2xl font-bold text-slate-900">${latestW ? latestW.weight.toFixed(1) : '—'}</span>
+              <span class="text-xs text-slate-500">kg</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1.5">${latestW ? `${diffText(latestW.weight, prevW?.weight, 'kg', 1)}${goalDiff !== null ? ` · 목표까지 ${goalDiff > 0 ? '-' : '+'}${Math.abs(goalDiff).toFixed(1)}kg` : ''}` : '첫 기록을 추가해 보세요'}</p>
+          </div>
+
+          <div class="card p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
+                <i data-lucide="gauge" class="w-3.5 h-3.5 text-indigo-500"></i>체질량지수 (BMI)
+              </span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${bmiStatus.cls}">${bmiStatus.label}</span>
+            </div>
+            <div class="flex items-baseline gap-1.5">
+              <span class="text-2xl font-bold text-slate-900">${latestBMI ? latestBMI.toFixed(1) : '—'}</span>
+              <span class="text-xs text-slate-500">kg/m²</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1.5">키 ${settings.heightCm}cm 기준 · ${latestW?.waist ? `허리 ${latestW.waist}cm` : '대한비만학회 기준'}</p>
+          </div>
+        `;
+
+        document.getElementById('weight-goal-label').textContent = settings.goalWeightKg
+          ? `목표선 ${settings.goalWeightKg.toFixed(1)} kg`
+          : '';
+
+        // Recent 5 items
+        const recent = [...records].sort((a, b) => b.datetime.localeCompare(a.datetime)).slice(0, 5);
+        const recentEl = document.getElementById('recent-list');
+        if (!recent.length) {
+          recentEl.innerHTML = `<div class="h-full flex items-center justify-center text-xs text-slate-400 py-8">아직 기록이 없습니다.</div>`;
+        } else {
+          const statusDotClass = (cls) => {
+            if (cls.includes('emerald')) return 'bg-emerald-500';
+            if (cls.includes('rose') || cls.includes('purple')) return 'bg-rose-500';
+            return 'bg-amber-500';
+          };
+          recentEl.innerHTML = recent.map((r) => {
+            let title = '', val = '', badge = { label: '', cls: '' }, dot = '';
+            if (r.type === 'glucose') {
+              title = `혈당 (${ctxLabel(r.context)})`;
+              val = `${r.value} mg/dL`;
+              badge = evalGlucose(r.value, r.context);
+            } else if (r.type === 'bp') {
+              title = '혈압';
+              val = `${r.systolic}/${r.diastolic}`;
+              badge = evalBP(r.systolic, r.diastolic);
+            } else {
+              title = '체중';
+              val = `${r.weight.toFixed(1)} kg`;
+              const bmi = calcBMI(r.weight, settings.heightCm);
+              badge = evalBMI(bmi);
+            }
+            dot = statusDotClass(badge.cls);
+            return `
+              <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-2 h-2 rounded-full ${dot} shrink-0"></span>
+                  <div class="min-w-0">
+                    <p class="text-xs font-semibold text-slate-800 truncate">${title}</p>
+                    <p class="text-[11px] text-slate-500 truncate">${formatDT(r.datetime)}</p>
+                  </div>
+                </div>
+                <div class="text-right shrink-0">
+                  <p class="text-xs font-bold text-slate-900">${val}</p>
+                  <span class="inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${badge.cls}">${badge.label}</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // Daily diet & exercise coaching
+        renderDailyCoaching();
+
+        // Charts
+        renderCharts(getFilteredByRange(sortedAsc));
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function destroyChart(name) {
+        if (charts[name]) {
+          charts[name].destroy();
+          charts[name] = null;
+        }
+      }
+
+      function renderCharts(data) {
+        const gData = data.filter((r) => r.type === 'glucose');
+        const bData = data.filter((r) => r.type === 'bp');
+        const wData = data.filter((r) => r.type === 'weight');
+
+        // 1. Glucose Chart (separate fasting & post2h/other)
+        destroyChart('glucose');
+        const gDates = Array.from(new Set(gData.map((r) => r.datetime.split('T')[0]))).sort();
+        const fastingSeries = gDates.map((d) => {
+          const hits = gData.filter((r) => r.datetime.startsWith(d) && r.context === 'fasting');
+          return hits.length ? Math.round(hits.reduce((s, x) => s + x.value, 0) / hits.length) : null;
+        });
+        const postSeries = gDates.map((d) => {
+          const hits = gData.filter((r) => r.datetime.startsWith(d) && r.context === 'post2h');
+          return hits.length ? Math.round(hits.reduce((s, x) => s + x.value, 0) / hits.length) : null;
+        });
+        const otherSeries = gDates.map((d) => {
+          const hits = gData.filter((r) => r.datetime.startsWith(d) && r.context === 'other');
+          return hits.length ? Math.round(hits.reduce((s, x) => s + x.value, 0) / hits.length) : null;
+        });
+
+        const gCtx = document.getElementById('chart-glucose').getContext('2d');
+        charts.glucose = new Chart(gCtx, {
+          type: 'line',
+          data: {
+            labels: gDates.map((d) => d.slice(5).replace('-', '/')),
+            datasets: [
+              {
+                label: '공복',
+                data: fastingSeries,
+                borderColor: '#d97706',
+                backgroundColor: 'rgba(217, 119, 6, 0.12)',
+                tension: 0.3,
+                spanGaps: true,
+                pointRadius: 4
+              },
+              {
+                label: '식후 2시간',
+                data: postSeries,
+                borderColor: '#059669',
+                backgroundColor: 'rgba(5, 150, 105, 0.12)',
+                tension: 0.3,
+                spanGaps: true,
+                pointRadius: 4
+              },
+              {
+                label: '기타',
+                data: otherSeries,
+                borderColor: '#6366f1',
+                backgroundColor: 'rgba(99, 102, 241, 0.12)',
+                tension: 0.3,
+                spanGaps: true,
+                pointRadius: 4,
+                hidden: otherSeries.every((v) => v === null)
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } }
+            },
+            scales: {
+              y: { suggestedMin: 60, suggestedMax: 180, grid: { color: '#f1f5f9' } },
+              x: { grid: { display: false } }
+            }
+          }
+        });
+
+        // 2. Blood Pressure Chart
+        destroyChart('bp');
+        const bCtx = document.getElementById('chart-bp').getContext('2d');
+        charts.bp = new Chart(bCtx, {
+          type: 'line',
+          data: {
+            labels: bData.map((r) => shortDate(r.datetime)),
+            datasets: [
+              {
+                label: '수축기(위)',
+                data: bData.map((r) => r.systolic),
+                borderColor: '#e11d48',
+                backgroundColor: 'rgba(225, 29, 72, 0.1)',
+                tension: 0.3,
+                pointRadius: 4
+              },
+              {
+                label: '이완기(아래)',
+                data: bData.map((r) => r.diastolic),
+                borderColor: '#4f46e5',
+                backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                tension: 0.3,
+                pointRadius: 4
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } }
+            },
+            scales: {
+              y: { suggestedMin: 60, suggestedMax: 150, grid: { color: '#f1f5f9' } },
+              x: { grid: { display: false } }
+            }
+          }
+        });
+
+        // 3. Weight Chart with goal line
+        destroyChart('weight');
+        const wCtx = document.getElementById('chart-weight').getContext('2d');
+        const wDatasets = [
+          {
+            label: '체중 (kg)',
+            data: wData.map((r) => r.weight),
+            borderColor: '#0d9488',
+            backgroundColor: 'rgba(13, 148, 136, 0.12)',
+            fill: true,
+            tension: 0.3,
+            pointRadius: 4
+          }
+        ];
+        if (settings.goalWeightKg && wData.length > 0) {
+          wDatasets.push({
+            label: '목표 체중',
+            data: wData.map(() => settings.goalWeightKg),
+            borderColor: '#94a3b8',
+            borderDash: [5, 5],
+            borderWidth: 1.5,
+            pointRadius: 0,
+            fill: false
+          });
+        }
+        charts.weight = new Chart(wCtx, {
+          type: 'line',
+          data: {
+            labels: wData.map((r) => shortDate(r.datetime)),
+            datasets: wDatasets
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } }
+            },
+            scales: {
+              y: { grid: { color: '#f1f5f9' } },
+              x: { grid: { display: false } }
+            }
+          }
+        });
+      }
+
+      // Render History Table
+      function renderHistory() {
+        const q = historySearch.trim().toLowerCase();
+        let list = records.filter((r) => {
+          if (historyFilter !== 'all' && r.type !== historyFilter) return false;
+          if (!q) return true;
+          const haystack = `${r.datetime} ${r.memo || ''} ${r.type}`.toLowerCase();
+          return haystack.includes(q);
+        });
+        list.sort((a, b) => historySort === 'desc'
+          ? b.datetime.localeCompare(a.datetime)
+          : a.datetime.localeCompare(b.datetime));
+
+        const tbody = document.getElementById('history-tbody');
+        const cards = document.getElementById('history-cards');
+        const empty = document.getElementById('history-empty');
+
+        if (!list.length) {
+          tbody.innerHTML = '';
+          cards.innerHTML = '';
+          empty.classList.remove('hidden');
+          return;
+        }
+        empty.classList.add('hidden');
+
+        const dotClass = (cls) => {
+          if (cls.includes('emerald')) return 'bg-emerald-500';
+          if (cls.includes('rose') || cls.includes('purple')) return 'bg-rose-500';
+          return 'bg-amber-500';
+        };
+
+        const enriched = list.map((r) => {
+          let typeHtml = '', valText = '', badge = { label: '', cls: '' };
+          if (r.type === 'glucose') {
+            typeHtml = `<span class="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md">혈당 · ${ctxLabel(r.context)}</span>`;
+            valText = `${r.value} mg/dL`;
+            badge = evalGlucose(r.value, r.context);
+          } else if (r.type === 'bp') {
+            typeHtml = `<span class="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-md">혈압</span>`;
+            valText = `${r.systolic}/${r.diastolic} mmHg${r.pulse ? ` (${r.pulse} bpm)` : ''}`;
+            badge = evalBP(r.systolic, r.diastolic);
+          } else {
+            typeHtml = `<span class="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md">체중</span>`;
+            valText = `${r.weight.toFixed(1)} kg${r.waist ? ` · 허리 ${r.waist}cm` : ''}`;
+            badge = evalBMI(calcBMI(r.weight, settings.heightCm));
+          }
+          return { r, typeHtml, valText, badge, dot: dotClass(badge.cls) };
+        });
+
+        cards.innerHTML = enriched.map(({ r, typeHtml, valText, badge, dot }) => `
+          <div class="p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+                <span class="w-2 h-2 rounded-full ${dot} shrink-0"></span>
+                ${typeHtml}
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${badge.cls}">${badge.label}</span>
+              </div>
+              <button type="button" data-delete-id="${escapeHtml(r.id)}" class="delete-row-btn text-xs font-medium text-rose-600 hover:text-rose-800 shrink-0 px-1.5 py-0.5">삭제</button>
+            </div>
+            <div class="flex items-baseline justify-between gap-2">
+              <p class="text-base font-bold text-slate-900">${valText}</p>
+              <p class="text-[11px] text-slate-500 shrink-0">${formatDT(r.datetime)}</p>
+            </div>
+            ${r.memo ? `<p class="text-xs text-slate-600 bg-slate-50 rounded-lg px-2.5 py-1.5 break-words">${escapeHtml(r.memo)}</p>` : ''}
+          </div>
+        `).join('');
+
+        tbody.innerHTML = enriched.map(({ r, typeHtml, valText, badge }) => `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">${formatDT(r.datetime)}</td>
+            <td class="px-4 py-3 whitespace-nowrap">${typeHtml}</td>
+            <td class="px-4 py-3 text-xs sm:text-sm font-semibold text-slate-900 whitespace-nowrap">${valText}</td>
+            <td class="px-4 py-3 whitespace-nowrap">
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${badge.cls}">${badge.label}</span>
+            </td>
+            <td class="px-4 py-3 text-xs text-slate-500 max-w-[200px] truncate">${escapeHtml(r.memo) || '-'}</td>
+            <td class="px-4 py-3 text-right whitespace-nowrap">
+              <button type="button" data-delete-id="${escapeHtml(r.id)}" class="delete-row-btn text-xs font-medium text-rose-600 hover:text-rose-800 hover:underline">삭제</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // Render Settings
+      function renderSettings() {
+        document.getElementById('set-height').value = settings.heightCm;
+        document.getElementById('set-goal-weight').value = settings.goalWeightKg;
+        document.getElementById('set-sex').value = settings.sex || 'male';
+        updateBackupBanner();
+      }
+
+      // Form Helpers
+      function setDefaultDateTime() {
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        document.getElementById('input-date').value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+        document.getElementById('input-time').value = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      }
+
+      function setFormType(type) {
+        activeTypeForm = type;
+        const styles = {
+          glucose: 'border-amber-500 bg-amber-50 text-amber-800',
+          bp: 'border-rose-500 bg-rose-50 text-rose-800',
+          weight: 'border-teal-600 bg-teal-50 text-teal-800'
+        };
+        document.querySelectorAll('.type-select-btn').forEach((btn) => {
+          const t = btn.dataset.type;
+          btn.className = `type-select-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border-2 text-sm font-semibold transition ${
+            t === type ? styles[t] : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+          }`;
+        });
+        document.getElementById('fields-glucose').classList.toggle('hidden', type !== 'glucose');
+        document.getElementById('fields-bp').classList.toggle('hidden', type !== 'bp');
+        document.getElementById('fields-weight').classList.toggle('hidden', type !== 'weight');
+        updateLivePreview();
+      }
+
+      function updateLivePreview() {
+        const badgeEl = document.getElementById('live-status-badge');
+        let res = { label: '판정 대기', cls: 'bg-slate-100 text-slate-600' };
+        if (activeTypeForm === 'glucose') {
+          const val = parseFloat(document.getElementById('input-glucose-val').value);
+          const ctx = document.getElementById('input-glucose-ctx').value;
+          if (!isNaN(val)) res = evalGlucose(val, ctx);
+        } else if (activeTypeForm === 'bp') {
+          const sys = parseFloat(document.getElementById('input-bp-sys').value);
+          const dia = parseFloat(document.getElementById('input-bp-dia').value);
+          if (!isNaN(sys) && !isNaN(dia)) res = evalBP(sys, dia);
+        } else if (activeTypeForm === 'weight') {
+          const w = parseFloat(document.getElementById('input-weight-val').value);
+          const waist = parseFloat(document.getElementById('input-waist-val').value);
+          const preview = document.getElementById('weight-bmi-preview');
+          if (!isNaN(w)) {
+            const bmi = calcBMI(w, settings.heightCm);
+            res = evalBMI(bmi);
+            let txt = `예상 BMI: ${bmi ? bmi.toFixed(1) : '-'} kg/m² (${res.label}, 키 ${settings.heightCm}cm 기준)`;
+            if (!isNaN(waist)) {
+              const limit = settings.sex === 'female' ? 85 : 90;
+              txt += waist >= limit ? ` · 복부비만 기준(≥${limit}cm) 초과` : ` · 허리둘레 정상 범위`;
+            }
+            preview.textContent = txt;
+          } else {
+            preview.textContent = '';
+          }
+        }
+        badgeEl.className = `inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${res.cls}`;
+        badgeEl.textContent = res.label;
+      }
+
+      // Export Helpers
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function exportCSV() {
+        if (!records.length) {
+          showToast('내보낼 기록이 없습니다.');
+          return;
+        }
+        const header = ['일시', '항목', '세부유형', '혈당(mg/dL)', '수축기(mmHg)', '이완기(mmHg)', '맥박(bpm)', '체중(kg)', '허리둘레(cm)', '판정', '메모'];
+        const rows = [...records]
+          .sort((a, b) => b.datetime.localeCompare(a.datetime))
+          .map((r) => {
+            let status = '';
+            if (r.type === 'glucose') status = evalGlucose(r.value, r.context).label;
+            else if (r.type === 'bp') status = evalBP(r.systolic, r.diastolic).label;
+            else status = evalBMI(calcBMI(r.weight, settings.heightCm)).label;
+
+            const safeMemo = `"${String(r.memo || '').replace(/"/g, '""')}"`;
+            return [
+              formatDT(r.datetime),
+              r.type === 'glucose' ? '혈당' : (r.type === 'bp' ? '혈압' : '체중'),
+              r.type === 'glucose' ? ctxLabel(r.context) : '',
+              r.type === 'glucose' ? r.value : '',
+              r.type === 'bp' ? r.systolic : '',
+              r.type === 'bp' ? r.diastolic : '',
+              r.type === 'bp' && r.pulse ? r.pulse : '',
+              r.type === 'weight' ? r.weight : '',
+              r.type === 'weight' && r.waist ? r.waist : '',
+              status,
+              safeMemo
+            ].join(',');
+          });
+        const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+        downloadFile(`healthlog_${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv;charset=utf-8;');
+        showToast('CSV 파일을 저장했습니다.');
+      }
+
+      // Wire Event Listeners
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+      document.getElementById('btn-quick-add').addEventListener('click', () => switchTab('add'));
+      document.getElementById('btn-see-all').addEventListener('click', () => switchTab('history'));
+      document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+
+      document.querySelectorAll('.range-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeRange = btn.dataset.range;
+          document.querySelectorAll('.range-btn').forEach((b) => {
+            const active = b.dataset.range === activeRange;
+            b.className = `range-btn px-2.5 py-1 text-xs font-medium rounded-md ${active ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`;
+          });
+          renderDashboard();
+        });
+      });
+
+      document.querySelectorAll('.type-select-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setFormType(btn.dataset.type));
+      });
+
+      ['input-glucose-val', 'input-glucose-ctx', 'input-bp-sys', 'input-bp-dia', 'input-weight-val', 'input-waist-val'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', updateLivePreview);
+        document.getElementById(id).addEventListener('change', updateLivePreview);
+      });
+
+      document.getElementById('btn-reset-form').addEventListener('click', () => {
+        document.getElementById('record-form').reset();
+        setDefaultDateTime();
+        updateLivePreview();
+      });
+
+      document.getElementById('record-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const date = document.getElementById('input-date').value;
+        const time = document.getElementById('input-time').value;
+        if (!date || !time) {
+          showToast('날짜와 시간을 입력하세요.');
+          return;
+        }
+        const memo = document.getElementById('input-memo').value.trim();
+        const base = {
+          id: `rec-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          type: activeTypeForm,
+          datetime: `${date}T${time}`,
+          memo
+        };
+
+        if (activeTypeForm === 'glucose') {
+          const val = parseFloat(document.getElementById('input-glucose-val').value);
+          if (isNaN(val) || val < 20 || val > 600) {
+            showToast('혈당 수치(20~600 mg/dL)를 정확히 입력하세요.');
+            return;
+          }
+          base.value = Math.round(val);
+          base.context = document.getElementById('input-glucose-ctx').value;
+        } else if (activeTypeForm === 'bp') {
+          const sys = parseFloat(document.getElementById('input-bp-sys').value);
+          const dia = parseFloat(document.getElementById('input-bp-dia').value);
+          const pulseRaw = document.getElementById('input-bp-pulse').value;
+          if (isNaN(sys) || isNaN(dia) || sys <= dia) {
+            showToast('수축기 혈압은 이완기 혈압보다 커야 합니다.');
+            return;
+          }
+          base.systolic = Math.round(sys);
+          base.diastolic = Math.round(dia);
+          base.pulse = pulseRaw ? Math.round(parseFloat(pulseRaw)) : null;
+        } else {
+          const w = parseFloat(document.getElementById('input-weight-val').value);
+          const waistRaw = document.getElementById('input-waist-val').value;
+          if (isNaN(w) || w < 20 || w > 250) {
+            showToast('체중(20~250 kg)을 정확히 입력하세요.');
+            return;
+          }
+          base.weight = Math.round(w * 10) / 10;
+          base.waist = waistRaw ? Math.round(parseFloat(waistRaw) * 10) / 10 : null;
+        }
+
+        records.push(base);
+        isSampleData = false;
+        manualMealSetIdx = null;
+        saveState();
+        document.getElementById('record-form').reset();
+        setDefaultDateTime();
+        updateLivePreview();
+        showToast('기록이 저장되었습니다.');
+        switchTab('dashboard');
+      });
+
+      // History filters
+      document.querySelectorAll('.filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          historyFilter = btn.dataset.filter;
+          document.querySelectorAll('.filter-btn').forEach((b) => {
+            const active = b.dataset.filter === historyFilter;
+            b.className = `filter-btn px-2.5 py-1 text-xs font-medium rounded-md ${active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'}`;
+          });
+          renderHistory();
+        });
+      });
+      document.getElementById('sort-select').addEventListener('change', (e) => {
+        historySort = e.target.value;
+        renderHistory();
+      });
+      document.getElementById('search-input').addEventListener('input', (e) => {
+        historySearch = e.target.value;
+        renderHistory();
+      });
+      const onDeleteRowClick = (e) => {
+        const btn = e.target.closest('.delete-row-btn');
+        if (!btn) return;
+        const id = btn.dataset.deleteId;
+        openConfirm('기록 삭제', '선택한 기록을 삭제할까요? 삭제 후에는 되돌릴 수 없습니다.', () => {
+          records = records.filter((r) => r.id !== id);
+          saveState();
+          renderAll();
+          showToast('기록을 삭제했습니다.');
+        });
+      };
+      document.getElementById('history-tbody').addEventListener('click', onDeleteRowClick);
+      document.getElementById('history-cards').addEventListener('click', onDeleteRowClick);
+
+      // Settings form
+      document.getElementById('settings-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const h = parseFloat(document.getElementById('set-height').value);
+        const gw = parseFloat(document.getElementById('set-goal-weight').value);
+        const sex = document.getElementById('set-sex').value;
+        if (isNaN(h) || h < 100 || h > 230) {
+          showToast('키(100~230 cm)를 정확히 입력하세요.');
+          return;
+        }
+        settings = {
+          heightCm: Math.round(h * 10) / 10,
+          goalWeightKg: !isNaN(gw) ? Math.round(gw * 10) / 10 : null,
+          sex
+        };
+        saveState();
+        renderAll();
+        showToast('목표와 신체 정보가 저장되었습니다.');
+      });
+
+      // Backup & Sample controls
+      document.getElementById('btn-export-json').addEventListener('click', performJsonBackup);
+      document.getElementById('btn-banner-backup').addEventListener('click', performJsonBackup);
+      document.getElementById('btn-share-family').addEventListener('click', shareWithFamily);
+      document.getElementById('btn-banner-share').addEventListener('click', shareWithFamily);
+      document.getElementById('btn-banner-snooze').addEventListener('click', () => {
+        backupSnoozeUntil = Date.now() + 24 * 60 * 60 * 1000;
+        saveState();
+        updateBackupBanner();
+        showToast('내일 다시 알려드릴게요.');
+      });
+
+      document.getElementById('input-import-json').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (Array.isArray(parsed.records)) {
+              records = parsed.records;
+              if (parsed.settings && typeof parsed.settings === 'object') {
+                settings = { ...DEFAULT_SETTINGS, ...parsed.settings };
+              }
+              isSampleData = false;
+              saveState();
+              renderAll();
+              showToast('백업 데이터를 불러왔습니다.');
+            } else {
+              showToast('올바른 백업 파일 형식이 아닙니다.');
+            }
+          } catch (err) {
+            showToast('파일을 읽는 중 오류가 발생했습니다.');
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('btn-clear-sample').addEventListener('click', () => {
+        openConfirm('예시 데이터 비우기', '표시 중인 예시 기록을 모두 비우고 빈 상태로 시작할까요?', () => {
+          records = [];
+          isSampleData = false;
+          saveState();
+          renderAll();
+          showToast('예시 데이터를 비웠습니다.');
+        });
+      });
+
+      document.getElementById('btn-restore-sample').addEventListener('click', () => {
+        openConfirm('예시 데이터 복원', '현재 기록을 최근 10일 예시 데이터로 교체할까요?', () => {
+          records = buildSampleData();
+          isSampleData = true;
+          saveState();
+          renderAll();
+          showToast('예시 데이터를 복원했습니다.');
+        });
+      });
+
+      document.getElementById('btn-clear-all').addEventListener('click', () => {
+        openConfirm('모든 기록 삭제', '저장된 모든 기록을 영구적으로 삭제할까요?', () => {
+          records = [];
+          isSampleData = false;
+          saveState();
+          renderAll();
+          showToast('모든 기록을 삭제했습니다.');
+        });
+      });
+
+      // Modal buttons
+      document.getElementById('modal-cancel').addEventListener('click', closeConfirm);
+      document.getElementById('modal-ok').addEventListener('click', () => {
+        if (modalCallback) modalCallback();
+        closeConfirm();
+      });
+      document.getElementById('confirm-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'confirm-modal') closeConfirm();
+      });
+
+      // Initialize
+      loadState();
+      setDefaultDateTime();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
