@@ -166,7 +166,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight whitespace-nowrap">헬스로그</h1>
-            <span id="app-version-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[10px] font-semibold text-slate-500 leading-none">v2.1</span>
+            <span id="app-version-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[10px] font-semibold text-slate-500 leading-none">v2.2</span>
           </div>
           <p class="hidden sm:block text-xs text-slate-500 truncate">혈당 · 혈압 · 체중 통합 관리</p>
         </div>
@@ -325,12 +325,21 @@
           </div>
         </div>
 
-        <div class="card p-4 sm:p-5 flex flex-col">
-          <div class="flex items-center justify-between mb-3">
-            <h3 class="text-sm font-bold text-slate-900">최근 기록</h3>
-            <button type="button" id="btn-see-all" class="text-xs font-medium text-teal-700 hover:underline">전체 보기</button>
+        <div class="card overflow-hidden self-start flex flex-col">
+          <button id="btn-recent-toggle" type="button" aria-expanded="false" class="w-full p-4 sm:p-5 flex items-center justify-between gap-2 text-left hover:bg-slate-50 transition">
+            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+              <span>최근 기록</span>
+              <span class="text-[11px] font-medium text-slate-400">(최근 5건)</span>
+            </h3>
+            <span class="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 shrink-0">
+              <span id="recent-toggle-label">펼치기</span>
+              <i id="recent-chevron" data-lucide="chevron-down" class="w-4 h-4 transition-transform duration-200"></i>
+            </span>
+          </button>
+          <div id="recent-body" class="hidden px-4 sm:px-5 pb-4 sm:pb-5 pt-2 border-t border-slate-100 space-y-2.5">
+            <div id="recent-list" class="space-y-2.5"></div>
+            <button type="button" id="btn-see-all" class="w-full py-2 text-xs font-semibold text-teal-700 bg-teal-50 rounded-lg hover:bg-teal-100 transition">전체 보기</button>
           </div>
-          <div id="recent-list" class="space-y-2.5 flex-1"></div>
         </div>
       </div>
 
@@ -635,7 +644,7 @@
     (function () {
       'use strict';
 
-      const APP_VERSION = 'v2.1';
+      const APP_VERSION = 'v2.2';
       const STORAGE_KEY_RECORDS = 'healthlog_records_v1';
       const STORAGE_KEY_SETTINGS = 'healthlog_settings_v1';
       const STORAGE_KEY_SAMPLE = 'healthlog_is_sample_v1';
@@ -1941,6 +1950,16 @@
       document.getElementById('btn-large-toggle').addEventListener('click', () => toggleLargeText());
       document.getElementById('set-large-text').addEventListener('change', (e) => toggleLargeText(e.target.checked));
       document.getElementById('btn-see-all').addEventListener('click', () => switchTab('history'));
+      document.getElementById('btn-recent-toggle').addEventListener('click', () => {
+        const body = document.getElementById('recent-body');
+        const btn = document.getElementById('btn-recent-toggle');
+        const label = document.getElementById('recent-toggle-label');
+        const chevron = document.getElementById('recent-chevron');
+        const isHidden = body.classList.toggle('hidden');
+        btn.setAttribute('aria-expanded', String(!isHidden));
+        label.textContent = isHidden ? '펼치기' : '접기';
+        if (chevron) chevron.classList.toggle('rotate-180', !isHidden);
+      });
       document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
 
       document.querySelectorAll('.range-btn').forEach((btn) => {
