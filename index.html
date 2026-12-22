@@ -61,6 +61,71 @@
       from { opacity: 0; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
     }
+    /* Elderly-friendly Large Text Mode */
+    body.large-text {
+      font-size: 18px;
+    }
+    body.large-text .tab-btn {
+      font-size: 1rem;
+      padding: 0.55rem 0.9rem;
+    }
+    body.large-text #kpi-grid {
+      grid-template-columns: 1fr !important;
+      gap: 0.9rem;
+    }
+    body.large-text #kpi-grid .card {
+      padding: 1.25rem;
+    }
+    body.large-text #kpi-grid .text-2xl {
+      font-size: 2.15rem;
+      line-height: 1.2;
+    }
+    body.large-text #kpi-grid .text-xs {
+      font-size: 0.98rem;
+    }
+    body.large-text #kpi-grid .text-\[11px\] {
+      font-size: 0.9rem;
+    }
+    body.large-text #daily-coaching-card h3 {
+      font-size: 1.2rem;
+    }
+    body.large-text #daily-coaching-card p,
+    body.large-text #daily-coaching-card li {
+      font-size: 1rem;
+      line-height: 1.6;
+    }
+    body.large-text #recent-list .text-xs {
+      font-size: 0.98rem;
+    }
+    body.large-text #recent-list .text-\[11px\] {
+      font-size: 0.85rem;
+    }
+    body.large-text #view-add label {
+      font-size: 0.98rem;
+    }
+    body.large-text #view-add input,
+    body.large-text #view-add select {
+      font-size: 1.125rem;
+      min-height: 3.1rem;
+    }
+    body.large-text #view-add button[type="submit"],
+    body.large-text .type-select-btn {
+      font-size: 1.05rem;
+      padding-top: 0.85rem;
+      padding-bottom: 0.85rem;
+    }
+    body.large-text #history-cards p.text-base {
+      font-size: 1.35rem;
+    }
+    body.large-text #history-cards .text-xs,
+    body.large-text #history-cards .text-\[11px\] {
+      font-size: 0.92rem;
+    }
+    body.large-text #btn-large-toggle {
+      background-color: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
     /* Hide scrollbar on horizontal nav on mobile */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -77,13 +142,17 @@
         <div class="truncate">
           <div class="flex items-center gap-1.5">
             <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight">헬스로그</h1>
-            <span id="app-version-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[10px] font-semibold text-slate-500 leading-none">v1.7</span>
+            <span id="app-version-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[10px] font-semibold text-slate-500 leading-none">v1.9</span>
           </div>
           <p class="text-[11px] sm:text-xs text-slate-500 truncate">혈당 · 혈압 · 체중 통합 관리</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-large-toggle" type="button" aria-pressed="false" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition">
+          <i data-lucide="type" class="w-3.5 h-3.5"></i>
+          <span id="btn-large-label">큰 글씨</span>
+        </button>
         <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition">
           <i data-lucide="download" class="w-3.5 h-3.5"></i>
           <span class="hidden sm:inline">CSV 내보내기</span>
@@ -97,18 +166,18 @@
 
     <!-- Navigation Tabs -->
     <div class="max-w-6xl mx-auto px-4 sm:px-6 pb-2.5">
-      <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" aria-label="메인 메뉴">
-        <button type="button" data-tab="dashboard" class="tab-btn active shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100">
-          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>대시보드
+      <nav class="grid grid-cols-4 gap-1.5 w-full" aria-label="메인 메뉴">
+        <button type="button" data-tab="dashboard" class="tab-btn active inline-flex items-center justify-center gap-1 px-1.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap">
+          <i data-lucide="layout-dashboard" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i><span>대시보드</span>
         </button>
-        <button type="button" data-tab="add" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100">
-          <i data-lucide="pen-line" class="w-4 h-4"></i>기록 입력
+        <button type="button" data-tab="add" class="tab-btn inline-flex items-center justify-center gap-1 px-1.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap">
+          <i data-lucide="pen-line" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i><span>기록 입력</span>
         </button>
-        <button type="button" data-tab="history" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100">
-          <i data-lucide="list" class="w-4 h-4"></i>전체 기록
+        <button type="button" data-tab="history" class="tab-btn inline-flex items-center justify-center gap-1 px-1.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap">
+          <i data-lucide="list" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i><span>전체 기록</span>
         </button>
-        <button type="button" data-tab="settings" class="tab-btn shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100">
-          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>목표·설정
+        <button type="button" data-tab="settings" class="tab-btn inline-flex items-center justify-center gap-1 px-1.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-sm font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap">
+          <i data-lucide="settings" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i><span>목표·설정</span>
         </button>
       </nav>
     </div>
@@ -173,6 +242,18 @@
 
       <!-- KPI Cards -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="kpi-grid"></div>
+
+      <!-- Large Text Mode Quick Actions (visible only when Large Text Mode is on) -->
+      <div id="large-mode-actions" class="hidden grid grid-cols-1 gap-2.5">
+        <button id="btn-large-add" type="button" class="w-full flex items-center justify-center gap-2 py-4 px-5 text-lg font-bold text-white bg-teal-600 rounded-2xl hover:bg-teal-700 transition shadow-sm">
+          <i data-lucide="plus-circle" class="w-6 h-6"></i>
+          <span>오늘의 건강 기록하기</span>
+        </button>
+        <button id="btn-large-share" type="button" class="w-full flex items-center justify-center gap-2 py-3.5 px-5 text-base font-bold text-slate-800 bg-white border-2 border-slate-300 rounded-2xl hover:bg-slate-50 transition">
+          <i data-lucide="send" class="w-5 h-5 text-blue-600"></i>
+          <span>자녀에게 보내기</span>
+        </button>
+      </div>
 
       <!-- Daily Coaching Card (Recommended Diet & Exercise) -->
       <div id="daily-coaching-card" class="card p-4 sm:p-5"></div>
@@ -410,6 +491,17 @@
 
     <!-- TAB 4: SETTINGS -->
     <section id="view-settings" class="hidden max-w-2xl mx-auto space-y-4 fade-in">
+      <div class="card p-5 sm:p-6 flex items-center justify-between gap-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">큰 글씨 모드 (어르신용)</h2>
+          <p class="text-xs text-slate-500 mt-0.5">글자와 버튼을 크게 키우고 카드를 1열로 넓게 배치합니다.</p>
+        </div>
+        <label class="inline-flex items-center gap-2 shrink-0 cursor-pointer">
+          <input id="set-large-text" type="checkbox" class="w-5 h-5 rounded border-slate-300 text-teal-600 focus:ring-teal-500" />
+          <span class="text-sm font-semibold text-slate-700">켜기</span>
+        </label>
+      </div>
+
       <div class="card p-5 sm:p-6">
         <h2 class="text-lg font-bold text-slate-900 mb-1">신체 정보 및 목표</h2>
         <p class="text-xs text-slate-500 mb-4">BMI 자동 계산과 목표 체중 기준선에 사용됩니다.</p>
@@ -519,7 +611,7 @@
     (function () {
       'use strict';
 
-      const APP_VERSION = 'v1.7';
+      const APP_VERSION = 'v1.9';
       const STORAGE_KEY_RECORDS = 'healthlog_records_v1';
       const STORAGE_KEY_SETTINGS = 'healthlog_settings_v1';
       const STORAGE_KEY_SAMPLE = 'healthlog_is_sample_v1';
@@ -528,6 +620,7 @@
       const STORAGE_KEY_GSHEET_URL = 'healthlog_gsheet_url_v1';
       const STORAGE_KEY_GSHEET_ENABLED = 'healthlog_gsheet_enabled_v1';
       const STORAGE_KEY_GSHEET_LAST_SYNC = 'healthlog_gsheet_last_sync_v1';
+      const STORAGE_KEY_LARGE_TEXT = 'healthlog_large_text_v1';
       const BACKUP_REMINDER_DAYS = 7;
 
       const DEFAULT_SETTINGS = {
@@ -544,6 +637,7 @@
       let gsheetUrl = '';
       let gsheetEnabled = false;
       let gsheetLastSync = null;
+      let largeTextMode = false;
       let manualMealSetIdx = null;
       let activeTab = 'dashboard';
       let activeRange = '14';
@@ -642,6 +736,7 @@
         gsheetEnabled = lsGet(STORAGE_KEY_GSHEET_ENABLED) === 'true';
         const savedSync = lsGet(STORAGE_KEY_GSHEET_LAST_SYNC);
         gsheetLastSync = savedSync ? parseInt(savedSync, 10) || null : null;
+        largeTextMode = lsGet(STORAGE_KEY_LARGE_TEXT) === 'true';
 
         try {
           const raw = lsGet(STORAGE_KEY_RECORDS);
@@ -670,6 +765,7 @@
         lsSet(STORAGE_KEY_GSHEET_URL, gsheetUrl || '');
         lsSet(STORAGE_KEY_GSHEET_ENABLED, gsheetEnabled ? 'true' : 'false');
         lsSet(STORAGE_KEY_GSHEET_LAST_SYNC, gsheetLastSync ? String(gsheetLastSync) : '');
+        lsSet(STORAGE_KEY_LARGE_TEXT, largeTextMode ? 'true' : 'false');
       }
 
       // Medical classification helpers (grounded in Korean guidelines)
@@ -982,7 +1078,20 @@
         }
       }
 
+      function applyLargeTextMode() {
+        document.body.classList.toggle('large-text', largeTextMode);
+        const btn = document.getElementById('btn-large-toggle');
+        const label = document.getElementById('btn-large-label');
+        const actions = document.getElementById('large-mode-actions');
+        const chk = document.getElementById('set-large-text');
+        if (btn) btn.setAttribute('aria-pressed', String(largeTextMode));
+        if (label) label.textContent = largeTextMode ? '기본 글씨' : '큰 글씨';
+        if (actions) actions.classList.toggle('hidden', !largeTextMode);
+        if (chk) chk.checked = largeTextMode;
+      }
+
       function renderAll() {
+        applyLargeTextMode();
         document.getElementById('sample-banner').classList.toggle('hidden', !isSampleData);
         updateBackupBanner();
         if (activeTab === 'dashboard') renderDashboard();
@@ -1777,6 +1886,17 @@
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
       document.getElementById('btn-quick-add').addEventListener('click', () => switchTab('add'));
+      document.getElementById('btn-large-add').addEventListener('click', () => switchTab('add'));
+      document.getElementById('btn-large-share').addEventListener('click', shareWithFamily);
+      const toggleLargeText = (nextVal) => {
+        largeTextMode = typeof nextVal === 'boolean' ? nextVal : !largeTextMode;
+        saveState();
+        applyLargeTextMode();
+        if (activeTab === 'dashboard') renderCharts(getFilteredByRange([...records].sort((a, b) => a.datetime.localeCompare(b.datetime))));
+        showToast(largeTextMode ? '큰 글씨 모드를 켰습니다.' : '기본 글씨 모드로 돌아왔습니다.');
+      };
+      document.getElementById('btn-large-toggle').addEventListener('click', () => toggleLargeText());
+      document.getElementById('set-large-text').addEventListener('change', (e) => toggleLargeText(e.target.checked));
       document.getElementById('btn-see-all').addEventListener('click', () => switchTab('history'));
       document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
 
