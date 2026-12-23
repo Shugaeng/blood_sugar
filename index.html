@@ -200,7 +200,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight whitespace-nowrap">헬스로그</h1>
-            <span id="app-version-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[10px] font-semibold text-slate-500 leading-none">v2.3</span>
+            <span id="app-version-badge" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[10px] font-semibold text-slate-500 leading-none">v2.4</span>
           </div>
           <p class="hidden sm:block text-xs text-slate-500 truncate">혈당 · 혈압 · 체중 통합 관리</p>
         </div>
@@ -687,7 +687,7 @@
     (function () {
       'use strict';
 
-      const APP_VERSION = 'v2.3';
+      const APP_VERSION = 'v2.4';
       const STORAGE_KEY_RECORDS = 'healthlog_records_v1';
       const STORAGE_KEY_SETTINGS = 'healthlog_settings_v1';
       const STORAGE_KEY_SAMPLE = 'healthlog_is_sample_v1';
@@ -1619,7 +1619,7 @@
         }
       }
 
-      function renderCharts(data) {
+      function renderCharts(data, noAnim = false) {
         const gData = data.filter((r) => r.type === 'glucose');
         const bData = data.filter((r) => r.type === 'bp');
         const wData = data.filter((r) => r.type === 'weight');
@@ -1677,6 +1677,7 @@
             ]
           },
           options: {
+            animation: noAnim ? false : undefined,
             responsive: true,
             maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
@@ -1717,6 +1718,7 @@
             ]
           },
           options: {
+            animation: noAnim ? false : undefined,
             responsive: true,
             maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
@@ -1762,6 +1764,7 @@
             datasets: wDatasets
           },
           options: {
+            animation: noAnim ? false : undefined,
             responsive: true,
             maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
@@ -1970,12 +1973,24 @@
         const firstDate = filtered.length ? filtered[0].datetime.split('T')[0].replace(/-/g, '.') : todayStr;
         const lastDate = filtered.length ? filtered[filtered.length - 1].datetime.split('T')[0].replace(/-/g, '.') : todayStr;
 
-        // Ensure charts are freshly rendered before capturing high-res images
-        renderCharts(filtered);
+        // Render charts synchronously with animation disabled so snapshots are never blank
+        renderCharts(filtered, true);
+        if (charts.glucose) charts.glucose.update('none');
+        if (charts.bp) charts.bp.update('none');
+        if (charts.weight) charts.weight.update('none');
         const captureChart = (id) => {
           try {
             const c = document.getElementById(id);
-            return c ? c.toDataURL('image/png', 1.0) : '';
+            if (!c || c.width === 0 || c.height === 0) return '';
+            // Composite onto a solid white canvas for crisp PDF output
+            const tmp = document.createElement('canvas');
+            tmp.width = c.width;
+            tmp.height = c.height;
+            const ctx = tmp.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, tmp.width, tmp.height);
+            ctx.drawImage(c, 0, 0);
+            return tmp.toDataURL('image/png', 1.0);
           } catch (e) {
             return '';
           }
@@ -2094,9 +2109,10 @@
           </div>
         `;
 
-        setTimeout(() => {
-          window.print();
-        }, 120);
+        const imgs = Array.from(container.querySelectorAll('img'));
+        Promise.all(imgs.map((img) => img.complete ? Promise.resolve() : new Promise((res) => { img.onload = res; img.onerror = res; }))).then(() => {
+          setTimeout(() => window.print(), 180);
+        });
       }
 
       function exportCSV() {
